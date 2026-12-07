@@ -13,7 +13,12 @@ Sistema web do negócio: estoque, compras por nota, financeiro, fechamento mensa
 
 - Banco: Supabase, projeto `julia-bolos` (São Paulo). Tabelas no schema `app`, que não é exposto pela API pública.
 - O site conecta com um usuário de banco próprio (`bolos_app`), que só lê e grava dados.
-- **Backup**: em Relatórios, botão "Baixar backup completo" gera um Excel com todas as tabelas. Guardar no OneDrive, ao menos uma vez por semana e sempre antes de mudanças grandes.
+- **Backup automático diário** (tarefas do Windows "Julia Bolos - …", scripts em `scripts/backup`), em `D:\Bruno\OneDrive\Julia Bolos\Backup`:
+  - 22:00 — cópia do banco (`banco-julia-bolos_*.dump`, schema `app` inteiro, conferida antes de guardar).
+  - 22:15 — cópia da pasta `D:\Dev\Julia Ronsoni Bolos` em `Pasta do sistema\pasta-julia-bolos_*.zip` (código, histórico do git, `data\`, `.env.local` e a memória do Claude; só quando algo mudou). Dentro do zip, `_restaurar\COMO-RESTAURAR.txt` explica como continuar em outro computador.
+  - Guarda 30 dias (sempre ao menos as 7 últimas). Registro em `backup-log.txt`; falha ou backup parado há 3 dias mostra aviso na tela.
+  - Recriar as tarefas (computador novo): `scripts/backup/agendar-backup.ps1`.
+- Backup manual: em Relatórios, botão "Baixar backup completo" gera um Excel com todas as tabelas (bom antes de mudanças grandes).
 
 ## Estrutura
 
