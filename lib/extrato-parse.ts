@@ -17,6 +17,8 @@ export type ParsedStatement = {
   closingBalance: number | null;
   totalIn: number | null; // como aparece no extrato
   totalOut: number | null;
+  // Rendimento da conta no período: aparece só no resumo do topo, não linha a linha.
+  yieldAmount: number | null;
   lines: StatementLine[];
   checks: { label: string; ok: boolean; detail: string }[];
 };
@@ -60,11 +62,12 @@ function finish(statement: Omit<ParsedStatement, "checks">, dayTotals: Map<strin
     checks.push({ label: "Total de saídas", ok: Math.abs(sumOut - statement.totalOut) < 0.01, detail: `lido ${money(sumOut)} · extrato ${money(statement.totalOut)}` });
   }
   if (statement.openingBalance !== null && statement.closingBalance !== null) {
-    const expected = round2(statement.openingBalance + sumIn - sumOut);
+    const yieldAmount = statement.yieldAmount || 0;
+    const expected = round2(statement.openingBalance + yieldAmount + sumIn - sumOut);
     checks.push({
       label: "Saldo final",
       ok: Math.abs(expected - statement.closingBalance) < 0.01,
-      detail: `saldo inicial ${money(statement.openingBalance)} + entradas − saídas = ${money(expected)} · extrato ${money(statement.closingBalance)}`,
+      detail: `saldo inicial ${money(statement.openingBalance)}${yieldAmount ? ` + rendimento ${money(yieldAmount)}` : ""} + entradas − saídas = ${money(expected)} · extrato ${money(statement.closingBalance)}`,
     });
   }
   if (dayTotals.size) {
@@ -95,6 +98,7 @@ export function parseNubankPdf(pages: PdfTextItem[][]): ParsedStatement {
   let closingBalance: number | null = null;
   let totalIn: number | null = null;
   let totalOut: number | null = null;
+  let yieldAmount: number | null = null;
   let inMovements = false;
   let currentDate = "";
   let sign = 1;
@@ -148,6 +152,7 @@ export function parseNubankPdf(pages: PdfTextItem[][]): ParsedStatement {
         const label = row.filter((item) => item.x < COL_AMOUNT).map((item) => item.str.trim()).join(" ");
         if (amount !== null) {
           if (/^Saldo inicial/.test(label)) openingBalance = amount;
+          else if (/^Rendimento/.test(label)) yieldAmount = amount;
           else if (/^Total de entradas/.test(label)) totalIn = Math.abs(amount);
           else if (/^Total de saídas/.test(label)) totalOut = Math.abs(amount);
           else if (/^Saldo final do período/.test(label)) closingBalance = amount;
@@ -199,6 +204,7 @@ export function parseNubankPdf(pages: PdfTextItem[][]): ParsedStatement {
       closingBalance,
       totalIn,
       totalOut,
+      yieldAmount,
       lines: lines.map(({ parts, ...line }) => {
         const description = parts.join(" ").replace(/\s+/g, " ").trim() || line.kind;
         return { ...line, description, counterpart: counterpartOf(description) };
@@ -240,7 +246,7 @@ export function parseNubankCsv(text: string): ParsedStatement {
     return { date: `${y}-${m}-${d}`, amount: value, kind: value >= 0 ? "Entrada" : "Saída", description, counterpart: counterpartOf(description.split(" - ").slice(1).join(" - ") || description) };
   }).filter((line) => /^\d{4}-\d{2}-\d{2}$/.test(line.date) && Number.isFinite(line.amount) && line.amount !== 0);
   const dates = lines.map((line) => line.date).sort();
-  return finish({ bank: "Nubank (CSV)", periodStart: dates[0] || null, periodEnd: dates[dates.length - 1] || null, openingBalance: null, closingBalance: null, totalIn: null, totalOut: null, lines }, new Map());
+  return finish({ bank: "Nubank (CSV)", periodStart: dates[0] || null, periodEnd: dates[dates.length - 1] || null, openingBalance: null, closingBalance: null, totalIn: null, totalOut: null, yieldAmount: null, lines }, new Map());
 }
 
 /* ---------- OFX (padrão dos bancos) ---------- */
@@ -257,7 +263,7 @@ export function parseOfx(text: string): ParsedStatement {
   }
   const dates = lines.map((line) => line.date).sort();
   const closing = Number(tag(text, "BALAMT").replace(",", "."));
-  return finish({ bank: "OFX", periodStart: dates[0] || null, periodEnd: dates[dates.length - 1] || null, openingBalance: null, closingBalance: Number.isFinite(closing) && tag(text, "BALAMT") ? closing : null, totalIn: null, totalOut: null, lines }, new Map());
+  return finish({ bank: "OFX", periodStart: dates[0] || null, periodEnd: dates[dates.length - 1] || null, openingBalance: null, closingBalance: Number.isFinite(closing) && tag(text, "BALAMT") ? closing : null, totalIn: null, totalOut: null, yieldAmount: null, lines }, new Map());
 }
 
 // Impressão digital de cada linha: a mesma linha em dois extratos que se sobrepõem gera o mesmo código.

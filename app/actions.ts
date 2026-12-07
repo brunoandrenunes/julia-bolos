@@ -467,7 +467,10 @@ export async function importStatementAction(formData: FormData) {
   done(
     formData,
     "/financeiro",
-    `Extrato lido e conferido (${r.parsed.lines.length} movimentações). ${r.created} novas para classificar${r.repeated ? `, ${r.repeated} já tinham sido importadas antes` : ""}.`,
+    `Extrato lido e conferido (${r.parsed.lines.length} movimentações). ${r.created} novas para classificar${r.repeated ? `, ${r.repeated} já tinham sido importadas antes` : ""}.` +
+      (r.parsed.yieldAmount && r.parsed.yieldAmount > 0
+        ? ` A conta rendeu ${new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(r.parsed.yieldAmount)} no período: esse valor não vem linha a linha no extrato; se quiser que o saldo do sistema bata com o do banco, lance como Receita em Lançamentos.`
+        : ""),
   );
 }
 
