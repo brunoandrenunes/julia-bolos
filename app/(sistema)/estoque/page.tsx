@@ -24,7 +24,7 @@ import type { SearchParams } from "@/lib/types";
 import { currency, formatDate, isoToday, quantity } from "@/lib/utils";
 import { getCountSheet } from "@/lib/analise";
 import { contentFromName } from "@/lib/custos-calc";
-import { CountSheet } from "./count-sheet";
+import { ClearCountDraft, CountSheet } from "./count-sheet";
 import { PeriodPicker, paramText, tabHref } from "../_comum";
 
 type PageProps = { searchParams?: Promise<SearchParams> };
@@ -96,7 +96,9 @@ export default async function EstoquePage({ searchParams }: PageProps) {
         </Alert>
       ) : null}
 
-      <div className="stats">
+      {tab === "contagem" && paramText(params, "notice").startsWith("Contagem lançada") ? <ClearCountDraft /> : null}
+
+      <div className={tab === "contar" ? "stats fim" : "stats"}>
         <Stat label="Valor em estoque" value={currency(stockValue)} note="No fim do mês, a custo médio" />
         <Stat label="Entradas no mês" value={currency(entriesValue)} note="Compras para o estoque" />
         <Stat label="CMV do mês" value={currency(cmv)} note={usages.length ? `${usages.length} baixas lançadas` : "Sem contagem neste mês"} />
@@ -139,7 +141,7 @@ export default async function EstoquePage({ searchParams }: PageProps) {
           </form>
           {positionRows.length ? (
             <div className="table-wrap">
-              <table>
+              <table className="cartoes">
                 <thead>
                   <tr>
                     <th>Item</th>
@@ -155,27 +157,27 @@ export default async function EstoquePage({ searchParams }: PageProps) {
                 <tbody>
                   {positionRows.map((item) => (
                     <tr key={item.id}>
-                      <td>
+                      <td className="nome">
                         <strong>{item.name}</strong>{" "}
                         {item.lowStockThreshold > 0 && item.isActive && item.finalQty <= item.lowStockThreshold ? (
                           <Badge tone={item.finalQty <= 0 ? "danger" : "warning"}>{item.finalQty <= 0 ? "zerado" : "baixo"}</Badge>
                         ) : null}
                         <span className="sub">{item.categoryName}</span>
                       </td>
-                      <td className="num">{quantity(item.openingQty)}</td>
-                      <td className="num">{item.entriesQty ? `+${quantity(item.entriesQty)}` : "—"}</td>
-                      <td className="num">{item.usageQty ? `−${quantity(item.usageQty)}` : "—"}</td>
-                      <td className="num"><strong>{quantity(item.finalQty)}</strong></td>
-                      <td className="num">{currency(item.averageCost)}</td>
-                      <td className="num">{currency(item.cmv)}</td>
-                      <td className="num">{currency(item.finalValue)}</td>
+                      <td className={item.openingQty ? "num" : "num vazio"} data-r="Início">{quantity(item.openingQty)}</td>
+                      <td className={item.entriesQty ? "num" : "num vazio"} data-r="Entradas">{item.entriesQty ? `+${quantity(item.entriesQty)}` : "—"}</td>
+                      <td className={item.usageQty ? "num" : "num vazio"} data-r="Baixas">{item.usageQty ? `−${quantity(item.usageQty)}` : "—"}</td>
+                      <td className="num forte"><strong>{quantity(item.finalQty)}</strong></td>
+                      <td className="num" data-r="Custo médio">{currency(item.averageCost)}</td>
+                      <td className={item.cmv ? "num" : "num vazio"} data-r="CMV">{currency(item.cmv)}</td>
+                      <td className={item.finalValue ? "num" : "num vazio"} data-r="Em estoque">{currency(item.finalValue)}</td>
                     </tr>
                   ))}
                   <tr className="total">
-                    <td>Total ({positionRows.length} itens)</td>
-                    <td colSpan={5} />
-                    <td className="num">{currency(positionRows.reduce((sum, item) => sum + item.cmv, 0))}</td>
-                    <td className="num">{currency(positionRows.reduce((sum, item) => sum + item.finalValue, 0))}</td>
+                    <td className="nome">Total ({positionRows.length} itens)</td>
+                    <td className="vazio" colSpan={5} />
+                    <td className="num" data-r="CMV">{currency(positionRows.reduce((sum, item) => sum + item.cmv, 0))}</td>
+                    <td className="num" data-r="Em estoque">{currency(positionRows.reduce((sum, item) => sum + item.finalValue, 0))}</td>
                   </tr>
                 </tbody>
               </table>
@@ -250,7 +252,7 @@ export default async function EstoquePage({ searchParams }: PageProps) {
           <Card title="Baixas do mês" description="Cada baixa gera custo (CMV) pelo custo médio do item." flush>
             {usages.length ? (
               <div className="table-wrap">
-                <table>
+                <table className="cartoes">
                   <thead>
                     <tr>
                       <th>Data</th>
@@ -264,10 +266,10 @@ export default async function EstoquePage({ searchParams }: PageProps) {
                     {usages.map((row) => (
                       <tr key={row.id}>
                         <td>{formatDate(row.movement_date)}</td>
-                        <td><strong>{row.item_name}</strong></td>
-                        <td className="num">{quantity(row.quantity)}</td>
-                        <td className="muted">{row.notes || ""}</td>
-                        <td>
+                        <td className="nome"><strong>{row.item_name}</strong></td>
+                        <td className="num forte">{quantity(row.quantity)}</td>
+                        <td className={row.notes ? "muted" : "muted vazio"}>{row.notes || ""}</td>
+                        <td className={locked ? "vazio" : "acoes"}>
                           {locked ? null : (
                             <div className="row-actions">
                               <Link className="btn btn-sm btn-ghost" href={tabHref("/estoque", selected, "contagem", { editSaida: row.id })}>Editar</Link>
@@ -342,7 +344,7 @@ export default async function EstoquePage({ searchParams }: PageProps) {
           <Card title="Entradas do mês" flush>
             {entries.length ? (
               <div className="table-wrap">
-                <table>
+                <table className="cartoes">
                   <thead>
                     <tr>
                       <th>Data</th>
@@ -359,16 +361,16 @@ export default async function EstoquePage({ searchParams }: PageProps) {
                     {entries.map((row) => (
                       <tr key={row.id}>
                         <td>{formatDate(row.movement_date)}</td>
-                        <td><strong>{row.item_name}</strong></td>
-                        <td>
+                        <td className="nome"><strong>{row.item_name}</strong></td>
+                        <td className={row.supplier_name || row.invoice_number ? undefined : "vazio"}>
                           {row.supplier_name || <span className="muted">—</span>}
                           {row.invoice_number ? <span className="sub">Nota {row.invoice_number}</span> : null}
                         </td>
                         <td>{row.payment_method_name}</td>
-                        <td className="num">{quantity(row.quantity)}</td>
-                        <td className="num">{currency(row.total_amount)}</td>
-                        <td className="num">{row.quantity ? currency(row.total_amount / row.quantity) : "—"}</td>
-                        <td>
+                        <td className="num forte">{quantity(row.quantity)}</td>
+                        <td className="num" data-r="Valor">{currency(row.total_amount)}</td>
+                        <td className="num" data-r="Por unidade">{row.quantity ? currency(row.total_amount / row.quantity) : "—"}</td>
+                        <td className="acoes">
                           <div className="row-actions">
                             {row.purchase_id ? (
                               <Link className="btn btn-sm btn-ghost" href={tabHref("/compras", selected, "registrar", { editCompra: row.purchase_id })}>
@@ -472,7 +474,7 @@ export default async function EstoquePage({ searchParams }: PageProps) {
 
           <Card title="Itens ativos" description="Arquivar tira o item das listas do dia a dia, sem apagar o histórico." flush>
             <div className="table-wrap">
-              <table>
+              <table className="cartoes">
                 <thead>
                   <tr>
                     <th>Item</th>
@@ -487,11 +489,11 @@ export default async function EstoquePage({ searchParams }: PageProps) {
                     const metric = metrics.find((row) => row.id === item.id);
                     return (
                       <tr key={item.id}>
-                        <td><strong>{item.name}</strong>{item.notes ? <span className="sub">{item.notes}</span> : null}</td>
+                        <td className="nome"><strong>{item.name}</strong>{item.notes ? <span className="sub">{item.notes}</span> : null}</td>
                         <td>{item.category_name || "—"}</td>
-                        <td className="num">{item.low_stock_threshold ? quantity(item.low_stock_threshold) : "—"}</td>
-                        <td className="num">{quantity(metric?.finalQty || 0)}</td>
-                        <td>
+                        <td className={item.low_stock_threshold ? "num" : "num vazio"} data-r="Mínimo">{item.low_stock_threshold ? quantity(item.low_stock_threshold) : "—"}</td>
+                        <td className="num forte">{quantity(metric?.finalQty || 0)}</td>
+                        <td className="acoes">
                           <div className="row-actions">
                             <Link className="btn btn-sm btn-ghost" href={tabHref("/estoque", selected, "itens", { editItem: item.id })}>Editar</Link>
                             <form action={deleteItemAction}>
@@ -512,12 +514,12 @@ export default async function EstoquePage({ searchParams }: PageProps) {
           {archivedItems.length ? (
             <Card title="Arquivados" description="Fora do uso diário, disponíveis para consulta e reativação." flush>
               <div className="table-wrap">
-                <table>
+                <table className="cartoes">
                   <tbody>
                     {archivedItems.map((item) => (
                       <tr key={item.id}>
-                        <td><strong>{item.name}</strong><span className="sub">{item.category_name || "Sem categoria"}</span></td>
-                        <td>
+                        <td className="nome"><strong>{item.name}</strong><span className="sub">{item.category_name || "Sem categoria"}</span></td>
+                        <td className="acoes">
                           <div className="row-actions">
                             <form action={reactivateItemAction}>
                               <input type="hidden" name="id" value={item.id} />

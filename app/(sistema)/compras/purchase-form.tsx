@@ -366,14 +366,14 @@ function PurchaseFormInner({
           </div>
         </div>
 
-        <div className="lines">
+        <div className="lines compra">
           {lines.map((line, index) => {
             const skip = line.destination === "skip";
             const asFinancial = line.destination === "financial" || line.destination === "personal";
             const named = (name: string) => (skip ? undefined : name); // linha "não importar" não é enviada
             return (
               <div className={`line ${asFinancial ? "financial" : line.destination === "inventory" ? "inventory" : "financial"}${skip ? " skipped" : ""}`} key={line.key}>
-                <div className="field">
+                <div className="field campo-destino">
                   <label>Destino</label>
                   <select value={line.destination} onChange={(event) => changeDestination(line, event.target.value as Destination)}>
                     <option value="inventory">Estoque</option>
@@ -406,13 +406,13 @@ function PurchaseFormInner({
                   <>
                     {!skip ? <input type="hidden" name="lineItemId" value="" /> : null}
                     {line.destination === "personal" ? (
-                      <div className="field">
+                      <div className="field campo-tipo">
                         <label>Tipo</label>
                         <input value="Retirada (casa)" readOnly tabIndex={-1} />
                         <input type="hidden" name="lineMovementTypeId" value={line.movementTypeId} />
                       </div>
                     ) : (
-                      <div className="field">
+                      <div className="field campo-tipo">
                         <label>Tipo</label>
                         <select
                           name={named("lineMovementTypeId")}

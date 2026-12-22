@@ -159,7 +159,7 @@ export function UsoImediatoTab({
       >
         {active.length ? (
           <div className="table-wrap">
-            <table>
+            <table className="cartoes">
               <thead>
                 <tr>
                   <th>Item</th>
@@ -177,7 +177,7 @@ export function UsoImediatoTab({
                     row.lastUnitPrice !== null && row.averageUnitPrice ? row.lastUnitPrice / row.averageUnitPrice - 1 : null;
                   return (
                     <tr key={row.id}>
-                      <td>
+                      <td className="nome">
                         <strong>{row.name}</strong>
                         <span className="sub">
                           {row.typeName}
@@ -186,18 +186,18 @@ export function UsoImediatoTab({
                         </span>
                       </td>
                       <td><MiniBars values={row.monthly} labels={labels} /></td>
-                      <td className="num">{currency(row.average)}</td>
-                      <td className="num">
+                      <td className="num" data-r="Média por mês">{currency(row.average)}</td>
+                      <td className="num forte">
                         {currency(row.current)}
                         <div><VariationBadge row={row} monthIsOpen={data.monthIsOpen} /></div>
                       </td>
-                      <td className="num">
+                      <td className="num" data-r="Compras">
                         {row.purchases}
                         <span className="sub">
                           {row.intervalDays !== null ? `a cada ≈ ${Math.max(Math.round(row.intervalDays), 1)} dias` : row.lastDate ? `última ${formatDate(row.lastDate)}` : "—"}
                         </span>
                       </td>
-                      <td className="num">
+                      <td className={row.lastUnitPrice !== null ? "num" : "num vazio"} data-r="Preço">
                         {row.lastUnitPrice !== null ? currency(row.lastUnitPrice) : "—"}
                         {priceChange !== null && Math.abs(priceChange) >= 0.005 ? (
                           <span className="sub">
@@ -208,7 +208,7 @@ export function UsoImediatoTab({
                           <span className="sub">na média</span>
                         ) : null}
                       </td>
-                      <td className="num">
+                      <td className="num acoes">
                         <Link className="btn btn-sm btn-ghost" href={href({ editImediato: row.id })}>Editar</Link>
                       </td>
                     </tr>
@@ -240,7 +240,7 @@ export function UsoImediatoTab({
       >
         {data.unlinkedGroups.length ? (
           <div className="table-wrap">
-            <table>
+            <table className="cartoes">
               <thead>
                 <tr>
                   <th>Descrição</th>
@@ -254,15 +254,15 @@ export function UsoImediatoTab({
               <tbody>
                 {data.unlinkedGroups.map((group) => (
                   <tr key={group.key}>
-                    <td>
+                    <td className="nome">
                       <strong>{group.label}</strong>
                       {group.variants.length > 1 ? <span className="sub">{group.variants.length} grafias juntas</span> : null}
                     </td>
                     <td>{group.typeName}</td>
-                    <td className="num">{group.count}</td>
-                    <td className="num">{currency(group.total)}</td>
-                    <td className="num">{formatDate(group.lastDate)}</td>
-                    <td>
+                    <td className="num" data-r="Lançamentos">{group.count}</td>
+                    <td className="num forte">{currency(group.total)}</td>
+                    <td className="num" data-r="Último">{formatDate(group.lastDate)}</td>
+                    <td className="acoes inteira">
                       <form action={linkDescriptionsAction} className="inline-form">
                         <PeriodHidden year={year} month={month} aba="imediato" />
                         <input type="hidden" name="typeName" value={group.typeName} />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TabScroll } from "@/components/tab-scroll";
 import clsx from "clsx";
 
 // Peças visuais usadas em todas as telas.
@@ -154,6 +155,7 @@ export function Tabs({
           {tab.count !== undefined ? <span className="count">{tab.count}</span> : null}
         </Link>
       ))}
+      <TabScroll active={active} />
     </nav>
   );
 }

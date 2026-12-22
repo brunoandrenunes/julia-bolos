@@ -9,10 +9,12 @@ import { getImmediateTracking } from "@/lib/uso-imediato";
 import type { SearchParams } from "@/lib/types";
 import { buildPeriodHref, currency, formatDate, quantity } from "@/lib/utils";
 import { PeriodPicker, paramText } from "../_comum";
+import { MarketList } from "./lista-mercado";
 import { UsoImediatoTab } from "./uso-imediato";
 
 type PageProps = { searchParams?: Promise<SearchParams> };
 
+const NO_SUPPLIER = "Sem fornecedor definido";
 const CYCLES = [7, 14, 21, 30];
 const SAFETY = { "90": 1.28, "95": 1.65, "80": 0.84 } as const;
 const LEAD_DAYS = REPOSICAO_PADRAO.leadDays;
@@ -56,10 +58,12 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
 
   const bySupplier = new Map<string, ReplenishmentRow[]>();
   toBuy.forEach((row) => {
-    const key = row.lastSupplier || "Sem fornecedor definido";
+    const key = row.lastSupplier || NO_SUPPLIER;
     if (!bySupplier.has(key)) bySupplier.set(key, []);
     bySupplier.get(key)!.push(row);
   });
+  // No mercado, o que não tem fornecedor fica por último.
+  const marketGroups = Array.from(bySupplier.entries()).sort(([a], [b]) => Number(a === NO_SUPPLIER) - Number(b === NO_SUPPLIER));
   const listText = [
     `Lista de compras — ${new Date().toLocaleDateString("pt-BR")}`,
     ...Array.from(bySupplier.entries()).flatMap(([supplier, rows]) => [
@@ -80,17 +84,19 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
       <Flash error={paramText(params, "error")} notice={paramText(params, "notice")} />
 
       {configured === 0 && tab !== "imediato" ? (
+        <div className={tab === "parametros" ? undefined : "fim"}>
         <Alert
           tone="info"
           title="Mínimos ainda não definidos"
           action={<Link className="btn btn-sm" href={href("parametros")}>Revisar e salvar</Link>}
         >
-          A lista abaixo usa os valores sugeridos pelo histórico. Revise e salve na aba Mínimos e alvos para valerem em todo o sistema.
+          A lista de compras usa os valores sugeridos pelo histórico. Revise e salve na aba Mínimos e alvos para valerem em todo o sistema.
         </Alert>
+        </div>
       ) : null}
 
       {tab !== "imediato" ? (
-      <form action="/reposicao" className="card filters" style={{ borderRadius: "var(--radius)" }}>
+      <form action="/reposicao" className={tab === "parametros" ? "card filters" : "card filters fim"} style={{ borderRadius: "var(--radius)" }}>
         <PeriodHidden year={selected.year} month={selected.month} aba={tab} />
         <div className="field">
           <label htmlFor="r-ciclo">Comprar cada item a cada</label>
@@ -115,7 +121,7 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
       </form>
       ) : null}
 
-      <div className="stats">
+      <div className="stats fim">
         <Stat label="Comprar agora" value={String(toBuy.length)} note={toBuy.length ? `≈ ${currency(listCost)}` : "Nada abaixo do mínimo"} />
         <Stat label="Estoque em excesso" value={currency(excessValue)} note={`${excess.length} itens acima de 2 ciclos`} />
         <Stat label="Itens com consumo" value={String(withUse.length)} note={`${configured} com mínimo salvo`} />
@@ -133,8 +139,26 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
         ]}
       />
 
+      {tab === "lista" && toBuy.length ? (
+        <MarketList
+          text={listText}
+          groups={marketGroups.map(([supplier, rows]) => ({
+            supplier,
+            items: rows.map((row) => ({
+              id: row.id,
+              name: row.name,
+              qty: quantity(row.buyQty),
+              price: row.bestPrice || row.unitPrice ? currency(row.bestPrice || row.unitPrice) : null,
+              total: row.buyQty * (row.bestPrice || row.unitPrice),
+              empty: row.currentQty <= 0,
+            })),
+          }))}
+        />
+      ) : null}
+
       {tab === "lista" ? (
         <Card
+          className={toBuy.length ? "so-computador" : undefined}
           title="Lista de compras"
           description={`Itens abaixo do mínimo no fim de ${selected.label.toLowerCase()}, separados pelo último fornecedor.`}
           actions={toBuy.length ? <CopyButton text={listText} label="Copiar para o WhatsApp" /> : null}
@@ -198,7 +222,7 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
             <PeriodHidden year={selected.year} month={selected.month} aba="parametros" />
             <input type="hidden" name="ciclo" value={cycle} />
             <div className="table-wrap">
-              <table>
+              <table className="cartoes">
                 <thead>
                   <tr>
                     <th>Salvar</th>
@@ -216,10 +240,10 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
                     const differs = row.savedTarget == null || row.savedMin !== row.suggestedMin || row.savedTarget !== row.suggestedTarget;
                     return (
                       <tr key={row.id}>
-                        <td>
+                        <td className="marcar">
                           <input type="checkbox" name="aplicar" value={row.id} defaultChecked={row.savedTarget == null} aria-label={`Salvar ${row.name}`} />
                         </td>
-                        <td>
+                        <td className="nome">
                           <strong>{row.name}</strong>
                           <span className="sub">
                             {row.savedTarget != null
@@ -227,19 +251,19 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
                               : "ainda não salvo"}
                           </span>
                         </td>
-                        <td className="num">
+                        <td className="num" data-r="Usa por mês">
                           {quantity(row.monthlyUse)}
                           <span className="sub">variação {Math.round(row.variability * 100)}%</span>
                         </td>
-                        <td><Badge tone={CONFIDENCE_TONE[row.confidence]}>{row.confidence}</Badge></td>
-                        <td className="num">{quantity(row.currentQty)}</td>
-                        <td className="num">
+                        <td data-r="Confiança"><Badge tone={CONFIDENCE_TONE[row.confidence]}>{row.confidence}</Badge></td>
+                        <td className="num" data-r="Saldo">{quantity(row.currentQty)}</td>
+                        <td className="num campo" data-r="Mínimo">
                           <div className="field"><input name={`min_${row.id}`} type="number" min="0" step="1" defaultValue={row.suggestedMin} style={{ textAlign: "right" }} aria-label={`Mínimo de ${row.name}`} /></div>
                         </td>
-                        <td className="num">
+                        <td className="num campo" data-r="Alvo">
                           <div className="field"><input name={`alvo_${row.id}`} type="number" min="0" step="1" defaultValue={row.suggestedTarget} style={{ textAlign: "right" }} aria-label={`Alvo de ${row.name}`} /></div>
                         </td>
-                        <td className="num">
+                        <td className="num campo" data-r="Ciclo (dias)">
                           <div className="field"><input name={`ciclo_${row.id}`} type="number" min="1" max="120" step="1" defaultValue={row.savedCycle ?? ""} placeholder={String(cycle)} style={{ textAlign: "right" }} aria-label={`Ciclo de ${row.name}`} /></div>
                         </td>
                       </tr>
@@ -262,7 +286,7 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
         <Card title="Estoque acima do necessário" description="Mais de dois ciclos de consumo acima do alvo: dinheiro parado e risco de validade." flush>
           {excess.length ? (
             <div className="table-wrap">
-              <table>
+              <table className="cartoes">
                 <thead>
                   <tr>
                     <th>Item</th>
@@ -276,12 +300,12 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
                 <tbody>
                   {excess.map((row) => (
                     <tr key={row.id}>
-                      <td><strong>{row.name}</strong><span className="sub">usa ≈ {quantity(row.monthlyUse)}/mês</span></td>
-                      <td className="num">{quantity(row.currentQty)}</td>
-                      <td className="num">{days(row.coverageDays)}</td>
-                      <td className="num">{quantity(row.savedTarget ?? row.suggestedTarget)}</td>
-                      <td className="num">{quantity(row.extra)}</td>
-                      <td className="num">{currency(row.extra * row.unitPrice)}</td>
+                      <td className="nome"><strong>{row.name}</strong><span className="sub">usa ≈ {quantity(row.monthlyUse)}/mês</span></td>
+                      <td className="num" data-r="Saldo">{quantity(row.currentQty)}</td>
+                      <td className="num" data-r="Dura">{days(row.coverageDays)}</td>
+                      <td className="num" data-r="Alvo">{quantity(row.savedTarget ?? row.suggestedTarget)}</td>
+                      <td className="num" data-r="Sobra">{quantity(row.extra)}</td>
+                      <td className="num forte">{currency(row.extra * row.unitPrice)}</td>
                     </tr>
                   ))}
                 </tbody>

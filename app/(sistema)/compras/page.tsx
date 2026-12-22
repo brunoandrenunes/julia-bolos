@@ -78,7 +78,7 @@ export default async function ComprasPage({ searchParams }: PageProps) {
         </Alert>
       ) : null}
 
-      <div className="stats">
+      <div className={tab === "historico" ? "stats" : "stats fim"}>
         <Stat label="Notas no mês" value={String(overview.purchaseCount)} />
         <Stat label="Total comprado" value={currency(overview.totalAmount)} />
         <Stat label="Para o estoque" value={currency(overview.inventoryAmount)} note="Vira custo quando for usado (CMV)" />
@@ -165,7 +165,7 @@ export default async function ComprasPage({ searchParams }: PageProps) {
           </form>
           {purchases.length ? (
             <div className="table-wrap">
-              <table>
+              <table className="cartoes">
                 <thead>
                   <tr>
                     <th>Data</th>
@@ -182,16 +182,16 @@ export default async function ComprasPage({ searchParams }: PageProps) {
                   {purchases.map((row) => (
                     <tr key={row.id}>
                       <td>{formatDate(row.purchase_date)}</td>
-                      <td>
+                      <td className="nome">
                         <strong>{row.supplier_name}</strong>
                         {row.invoice_number ? <span className="sub">Nota {row.invoice_number}</span> : null}
                       </td>
                       <td>{row.payment_method_name}</td>
-                      <td className="num">{row.line_count}</td>
-                      <td className="num">{currency(row.inventory_amount)}</td>
-                      <td className="num">{currency(row.financial_amount)}</td>
-                      <td className="num"><strong>{currency(row.total_amount)}</strong></td>
-                      <td>
+                      <td className="num" data-r="Itens">{row.line_count}</td>
+                      <td className={row.inventory_amount ? "num" : "num vazio"} data-r="Estoque">{currency(row.inventory_amount)}</td>
+                      <td className={row.financial_amount ? "num" : "num vazio"} data-r="Uso imediato">{currency(row.financial_amount)}</td>
+                      <td className="num forte"><strong>{currency(row.total_amount)}</strong></td>
+                      <td className="acoes">
                         {selected.isClosed ? (
                           <Badge>protegido</Badge>
                         ) : (
@@ -251,7 +251,7 @@ export default async function ComprasPage({ searchParams }: PageProps) {
 
           <Card title="Fornecedores" description="Arquivar tira da lista de compras, mas mantém o histórico." flush>
             <div className="table-wrap">
-              <table>
+              <table className="cartoes">
                 <thead>
                   <tr>
                     <th>Fornecedor</th>
@@ -263,10 +263,10 @@ export default async function ComprasPage({ searchParams }: PageProps) {
                 <tbody>
                   {suppliers.map((supplier) => (
                     <tr key={supplier.id}>
-                      <td><strong>{supplier.name}</strong>{supplier.notes ? <span className="sub">{supplier.notes}</span> : null}</td>
-                      <td>{supplier.contact || "—"}</td>
+                      <td className="nome"><strong>{supplier.name}</strong>{supplier.notes ? <span className="sub">{supplier.notes}</span> : null}</td>
+                      <td className={supplier.contact ? undefined : "vazio"}>{supplier.contact || "—"}</td>
                       <td>{supplier.is_active ? <Badge tone="success">ativo</Badge> : <Badge>arquivado</Badge>}</td>
-                      <td>
+                      <td className="acoes">
                         <div className="row-actions">
                           <Link className="btn btn-sm btn-ghost" href={tabHref("/compras", selected, "fornecedores", { editFornecedor: supplier.id })}>
                             Editar
@@ -321,7 +321,7 @@ export default async function ComprasPage({ searchParams }: PageProps) {
           </div>
           {analysis.insights.length ? (
             <div className="table-wrap">
-              <table>
+              <table className="cartoes">
                 <thead>
                   <tr>
                     <th>Produto</th>
@@ -335,16 +335,16 @@ export default async function ComprasPage({ searchParams }: PageProps) {
                 <tbody>
                   {analysis.insights.map((insight) => (
                     <tr key={insight.itemId}>
-                      <td>
+                      <td className="nome">
                         <strong>{insight.itemName}</strong>
                         <span className="sub">
                           Preço pago: {currency(insight.minimumUnitPrice)} a {currency(insight.maximumUnitPrice)}
                         </span>
                       </td>
-                      <td className="num">{insight.purchaseDays}</td>
-                      <td className="num">{insight.closePurchaseIntervals}</td>
-                      <td className="num">{quantity(insight.averageMonthlyUsage)}</td>
-                      <td className="num">{quantity(insight.currentQuantity)}</td>
+                      <td className="num" data-r="Dias de compra no ano">{insight.purchaseDays}</td>
+                      <td className="num" data-r="Recompras em até 7 dias">{insight.closePurchaseIntervals}</td>
+                      <td className="num" data-r="Consumo por mês">{quantity(insight.averageMonthlyUsage)}</td>
+                      <td className="num" data-r="Saldo">{quantity(insight.currentQuantity)}</td>
                       <td><Badge tone={CONFIDENCE[insight.confidence].tone}>{CONFIDENCE[insight.confidence].label}</Badge></td>
                     </tr>
                   ))}

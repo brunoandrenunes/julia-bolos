@@ -17,11 +17,11 @@ function LinkRow({ row, itemOptions, year, month }: { row: InvoiceLinkRow; itemO
   const [destination, setDestination] = useState(row.destination);
   return (
     <tr>
-      <td>
+      <td className="nome">
         <strong>{row.description}</strong>
         <span className="sub">{row.supplierName}</span>
       </td>
-      <td colSpan={2}>
+      <td className="inteira" colSpan={2}>
         <form action={saveInvoiceLinkAction} className="link-form">
           <input type="hidden" name="id" value={row.id} />
           <input type="hidden" name="year" value={year} />
@@ -45,7 +45,7 @@ function LinkRow({ row, itemOptions, year, month }: { row: InvoiceLinkRow; itemO
           <button className="btn btn-sm" type="submit">Salvar</button>
         </form>
       </td>
-      <td className="num">
+      <td className="num acoes">
         <form action={deleteInvoiceLinkAction}>
           <input type="hidden" name="id" value={row.id} />
           <input type="hidden" name="year" value={year} />
@@ -70,7 +70,7 @@ export function InvoiceLinks({ rows, itemOptions, year, month }: { rows: Invoice
         </div>
       </div>
       <div className="table-wrap">
-        <table>
+        <table className="cartoes">
           <thead>
             <tr>
               <th>Produto na nota</th>
