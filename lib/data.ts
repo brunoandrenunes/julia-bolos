@@ -60,6 +60,9 @@ function periodAtOrBeforeSql(alias = "periods") {
   return `(${alias}.year < ? OR (${alias}.year = ? AND ${alias}.month <= ?))`;
 }
 
+// Conta "Aplicação": dinheiro aplicado, fora do extrato da conta corrente. Não paga compras; recebe por transferência.
+const INVESTMENT_ACCOUNT = "Aplicação";
+
 function openingColumnForPaymentMethod(methodName: string) {
   const normalized = methodName
     .normalize("NFD")
@@ -74,7 +77,12 @@ function openingColumnForPaymentMethod(methodName: string) {
     return "opening_cash_balance";
   }
 
-  return "opening_card_balance";
+  if (normalized.includes("cartao")) {
+    return "opening_card_balance";
+  }
+
+  // Outras contas (ex.: Aplicação) começam zeradas e recebem saldo por transferência.
+  return null;
 }
 
 function parseScope(params?: SearchParams): ReportScope {
@@ -448,7 +456,8 @@ async function getBalanceRowsInternal(db: Db, periodId: number) {
 
   const paymentMethods = (await queryAll(
     db,
-    "SELECT id, name, kind FROM payment_methods ORDER BY kind, name",
+    "SELECT id, name, kind FROM payment_methods ORDER BY kind, CASE WHEN name = ? THEN 1 ELSE 0 END, name",
+    [INVESTMENT_ACCOUNT],
   )) as PaymentMethod[];
 
   const balances = paymentMethods.map((method) => ({
@@ -467,15 +476,17 @@ async function getBalanceRowsInternal(db: Db, periodId: number) {
       if (!target) continue;
 
       const openingColumn = openingColumnForPaymentMethod(String(method.name));
-      const opening = await queryOne(
-        db,
-        `
-          SELECT SUM(${openingColumn}) AS opening_balance
-          FROM periods
-          WHERE ${periodAtOrBeforeSql("periods")}
-        `,
-        [numeric(period.year), numeric(period.year), numeric(period.month)],
-      );
+      const opening = openingColumn
+        ? await queryOne(
+            db,
+            `
+              SELECT SUM(${openingColumn}) AS opening_balance
+              FROM periods
+              WHERE ${periodAtOrBeforeSql("periods")}
+            `,
+            [numeric(period.year), numeric(period.year), numeric(period.month)],
+          )
+        : null;
 
       target.opening =
         numeric(opening?.opening_balance) +
@@ -805,11 +816,14 @@ export async function getPeriodContext(params?: SearchParams) {
   });
 }
 
-export async function getPaymentMethods() {
+// forPurchases: só as contas que pagam compra (a aplicação fica de fora).
+export async function getPaymentMethods({ forPurchases = false }: { forPurchases?: boolean } = {}) {
   return withDatabase(async (db) =>
     (await queryAll(
       db,
-      "SELECT id, name, kind FROM payment_methods ORDER BY CASE kind WHEN 'asset' THEN 0 ELSE 1 END, name",
+      `SELECT id, name, kind FROM payment_methods ${forPurchases ? "WHERE name <> ?" : ""}
+       ORDER BY CASE WHEN kind <> 'asset' THEN 2 WHEN name = ? THEN 1 ELSE 0 END, name`,
+      forPurchases ? [INVESTMENT_ACCOUNT, INVESTMENT_ACCOUNT] : [INVESTMENT_ACCOUNT],
     ) as PaymentMethod[]).map((row) => ({
       id: numeric(row.id),
       name: String(row.name),
@@ -1268,7 +1282,7 @@ export async function getDashboardSummary(params?: SearchParams): Promise<Dashbo
         { label: "Lucro liquido", value: activeSummary.netProfit, note: "Receita menos CMV, insumos e despesas" },
         { label: "Retiradas", value: activeSummary.withdrawals, note: "Saidas pessoais e distribuicoes" },
         { label: "Resultado", value: activeSummary.result, note: "Lucro liquido menos retiradas" },
-        { label: "Saldo disponivel", value: referenceResolved.summary.availableBalance, note: "Pix + Dinheiro - Cartao" },
+        { label: "Saldo disponivel", value: referenceResolved.summary.availableBalance, note: "Pix + Dinheiro + Aplicacao - Cartao" },
         { label: "Estoque final", value: referenceResolved.summary.stockValue, note: "Valor do estoque no mes detalhado" },
       ],
       balances: referenceResolved.balances,

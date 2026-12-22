@@ -55,7 +55,7 @@ export default async function EstoquePage({ searchParams }: PageProps) {
     getItemMetrics(params),
     getInventoryUsages(params),
     getInventoryEntries(params),
-    getPaymentMethods(),
+    getPaymentMethods({ forPurchases: true }),
     getEditBundle(params),
   ]);
 

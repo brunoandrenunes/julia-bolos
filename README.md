@@ -40,7 +40,8 @@ scripts/importar-sqlite.mjs  carga do banco do sistema antigo (usada na migraç�
 - Entradas de estoque aumentam o estoque e afetam a conta usada no pagamento.
 - Baixas de estoque (contagem física, 1 a 2 vezes por mês) calculam o CMV pelo custo médio.
 - Receita, Insumos, Despesa e Retirada alimentam o resultado do período.
-- Saldo disponível = Pix + Dinheiro − Cartão de Crédito.
+- Saldo disponível = Pix + Dinheiro + Aplicação − Cartão de Crédito.
+- A conta Pix deve bater com o extrato do Nubank. O dinheiro aplicado fica na conta Aplicação: aplicar ou resgatar é uma transferência entre contas, não receita nem despesa.
 - Compras lançadas pela aba Compras geram entradas de estoque e lançamentos financeiros vinculados; devem ser editadas pela própria compra.
 - Meses fechados não aceitam inclusão, edição ou exclusão até serem reabertos.
 - Janeiro a março de 2026 existem só como resumo mensal (histórico gerencial); abril em diante tem o detalhe.

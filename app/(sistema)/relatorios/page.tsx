@@ -401,7 +401,7 @@ async function AnalyticsTab({
         <Stat label="Lucro líquido do ano" value={currency(profit)} tone={profit >= 0 ? "pos" : "neg"} />
         <Stat label="Retiradas do ano" value={currency(withdrawals)} note={profit > 0 ? `${pct(withdrawals / profit)} do lucro` : undefined} />
         <Stat label="Sobrou no negócio" value={currency(profit - withdrawals)} tone={profit - withdrawals >= 0 ? "pos" : "neg"} />
-        <Stat label="Disponível hoje" value={currency(balance[balance.length - 1] || 0)} note="Pix + dinheiro − cartão" />
+        <Stat label="Disponível hoje" value={currency(balance[balance.length - 1] || 0)} note="Pix + dinheiro + aplicação − cartão" />
       </div>
       <div className="insight">
         Em <strong>{months_over.length}</strong> de {months.length} meses as retiradas foram maiores que o lucro
@@ -422,7 +422,7 @@ async function AnalyticsTab({
         <Card title="Resultado do mês" description="Lucro menos retiradas">
           <ColumnChart labels={labels} polarity series={[{ name: "Resultado", color: S1 }]} values={[months.map((row) => row.summary.result)]} />
         </Card>
-        <Card title="Saldo disponível no fim do mês" description="Pix + dinheiro − cartão">
+        <Card title="Saldo disponível no fim do mês" description="Pix + dinheiro + aplicação − cartão">
           <LineChart labels={detailed.map((row) => shortMonthLabel(row.month))} series={[{ name: "Disponível", color: S1 }]} values={[balance]} />
         </Card>
       </div>

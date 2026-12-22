@@ -44,7 +44,7 @@ export default async function ComprasPage({ searchParams }: PageProps) {
     await Promise.all([
       getPeriodContext(params),
       getItems(),
-      getPaymentMethods(),
+      getPaymentMethods({ forPurchases: true }),
       getPurchaseMovementTypes(),
       getSuppliers({ status: "all" }),
       getPurchases(params),
