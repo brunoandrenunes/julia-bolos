@@ -17,6 +17,17 @@ function money(value: number) {
 }
 const dateText = (value: string) => value.split("-").reverse().join("/");
 
+// Já lançado → vincular (marcado). Entrada com sugestão → lançar (marcada). Saída sem tipo → espera escolha.
+function suggested(line: ReviewLine): Choice {
+  return {
+    selected: Boolean(line.match) || Boolean(line.suggestedTypeId),
+    action: line.match ? "vincular" : "lancar",
+    typeId: line.suggestedTypeId ? String(line.suggestedTypeId) : "",
+    description: line.suggestedDescription,
+    accountId: "",
+  };
+}
+
 export function StatementReview({
   lines,
   types,
@@ -30,24 +41,12 @@ export function StatementReview({
   year: number;
   month: number;
 }) {
-  const [choices, setChoices] = useState<Record<number, Choice>>(() =>
-    Object.fromEntries(
-      lines.map((line) => [
-        line.id,
-        {
-          // Já lançado → vincular (marcado). Entrada com sugestão → lançar (marcada). Saída sem tipo → espera escolha.
-          selected: Boolean(line.match) || Boolean(line.suggestedTypeId),
-          action: line.match ? "vincular" : "lancar",
-          typeId: line.suggestedTypeId ? String(line.suggestedTypeId) : "",
-          description: line.suggestedDescription,
-          accountId: "",
-        },
-      ]),
-    ),
-  );
+  // Guarda só o que foi mexido: a lista pode ganhar linhas com a tela aberta (ex.: "Desfazer").
+  const [edits, setEdits] = useState<Record<number, Partial<Choice>>>({});
+  const choices: Record<number, Choice> = Object.fromEntries(lines.map((line) => [line.id, { ...suggested(line), ...edits[line.id] }]));
 
   function update(id: number, changes: Partial<Choice>) {
-    setChoices((current) => ({ ...current, [id]: { ...current[id], ...changes } }));
+    setEdits((current) => ({ ...current, [id]: { ...current[id], ...changes } }));
   }
 
   const selected = lines.filter((line) => choices[line.id]?.selected);
@@ -72,13 +71,21 @@ export function StatementReview({
   );
   const allSelected = lines.length > 0 && selected.length === lines.length;
 
+  function markAll(value: boolean) {
+    setEdits((current) => Object.fromEntries(lines.map((line) => [line.id, { ...current[line.id], selected: value }])));
+  }
+
   return (
     <form action={applyStatementAction}>
       <input type="hidden" name="year" value={year} />
       <input type="hidden" name="month" value={month} />
       <input type="hidden" name="payload" value={JSON.stringify(payload)} />
+      <label className="check marcar-todas so-celular">
+        <input type="checkbox" checked={allSelected} onChange={(event) => markAll(event.target.checked)} />
+        Marcar todas
+      </label>
       <div className="table-wrap">
-        <table className="statement-table">
+        <table className="statement-table cartoes">
           <thead>
             <tr>
               <th style={{ width: 34 }}>
@@ -86,11 +93,7 @@ export function StatementReview({
                   type="checkbox"
                   aria-label="Marcar todas"
                   checked={allSelected}
-                  onChange={(event) =>
-                    setChoices((current) =>
-                      Object.fromEntries(Object.entries(current).map(([id, choice]) => [id, { ...choice, selected: event.target.checked }])),
-                    )
-                  }
+                  onChange={(event) => markAll(event.target.checked)}
                 />
               </th>
               <th>Data</th>
@@ -105,16 +108,16 @@ export function StatementReview({
               const allowed = types.filter((type) => (line.amount > 0 ? type.group !== "expense" : type.group !== "income"));
               return (
                 <tr key={line.id} className={choice.selected ? undefined : "muted-row"}>
-                  <td>
+                  <td className="marcar">
                     <input type="checkbox" aria-label={`Marcar ${line.counterpart}`} checked={choice.selected} onChange={(event) => update(line.id, { selected: event.target.checked })} />
                   </td>
                   <td>{dateText(line.date)}</td>
-                  <td>
+                  <td className="nome">
                     <strong>{line.counterpart || line.description}</strong>
                     <span className="sub">{line.kind}</span>
                   </td>
-                  <td className={`num ${line.amount > 0 ? "pos" : "neg"}`}>{line.amount > 0 ? "+" : "−"} {money(Math.abs(line.amount))}</td>
-                  <td>
+                  <td className={`num forte ${line.amount > 0 ? "pos" : "neg"}`}>{line.amount > 0 ? "+" : "−"} {money(Math.abs(line.amount))}</td>
+                  <td className="inteira">
                     <div className="statement-choice">
                       <select
                         aria-label="Ação"
@@ -156,7 +159,7 @@ export function StatementReview({
           </tbody>
         </table>
       </div>
-      <div className="filters" style={{ borderTop: "1px solid var(--border)", borderBottom: 0 }}>
+      <div className="filters pe-fixo" style={{ borderTop: "1px solid var(--border)", borderBottom: 0 }}>
         <span className="muted" style={{ flex: 1 }}>
           {selected.length} de {lines.length} marcadas · entradas {money(totals.in)} · saídas {money(totals.out)}
           {missing.length ? ` · falta escolher o tipo/conta em ${missing.length}` : ""}

@@ -2776,6 +2776,10 @@ td.neg {
     color: var(--text);
   }
 
+  .cartoes tr:has(td.forte[data-r]) td.nome {
+    flex-basis: 30%;
+  }
+
   .cartoes td.nome strong {
     font-size: 1.06rem;
     font-weight: 500;
@@ -2787,6 +2791,20 @@ td.neg {
     font-size: 1.12rem;
     font-weight: 600;
     color: var(--text);
+  }
+
+  .cartoes td.forte.neg {
+    color: var(--negative);
+  }
+
+  .cartoes td.forte[data-r]::before {
+    font-size: 0.94rem;
+    font-weight: 400;
+  }
+
+  /* Dentro de um cartão com margem própria, as linhas não ganham outra. */
+  .card-body:not(.tight) > .table-wrap .cartoes tr {
+    padding-inline: 0;
   }
 
   .cartoes td.acoes {
@@ -2950,6 +2968,168 @@ td.neg {
 
   .compra + .lines-foot .total-box {
     margin-left: auto;
+  }
+
+  /* Rodapé preso acima da barra: extrato e ficha do produto */
+  .pe-fixo,
+  .pe-fixo.so-celular {
+    position: sticky;
+    z-index: 20;
+    bottom: calc(var(--barra) - 1px);
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px 28px;
+    border-top: 1px solid var(--border-strong);
+    background: var(--surface);
+  }
+
+  /* Extrato do banco */
+  .marcar-todas.so-celular {
+    display: flex;
+    align-items: center;
+    padding: 6px 16px 14px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .statement-choice {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 6px;
+  }
+
+  .statement-choice > :first-child,
+  .statement-choice > :nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+
+  .cartoes td.inteira > .sub {
+    display: block;
+    margin-top: 6px;
+  }
+
+  .cartoes td.inteira:not(.nome) > .sub.sub::before {
+    content: none;
+  }
+
+  /* Ficha do produto */
+  .recipe {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .recipe .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .recipe .fields > .field:not(.meio) {
+    grid-column: 1 / -1 !important;
+  }
+
+  .recipe .line {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .recipe .line > .field:first-child {
+    order: 1;
+    grid-column: span 5;
+  }
+
+  .recipe .line > .remove {
+    order: 2;
+    justify-self: end;
+  }
+
+  .recipe .line > .item-field {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+
+  .recipe .line > * {
+    order: 4;
+    grid-column: span 3;
+  }
+
+  .recipe .line > .line-extra {
+    order: 5;
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .recipe .line > .remove {
+    grid-column: span 1;
+  }
+
+  .recipe .stage-line > .field:first-child {
+    grid-column: span 2;
+  }
+
+  .recipe .stage-line > .field:nth-child(3) {
+    order: 1;
+    grid-column: span 3;
+  }
+
+  .recipe .stage-line > .field:nth-child(2) {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+
+  .recipe-pe {
+    margin: 0 -16px;
+  }
+
+  .recipe-pe strong {
+    font-family: var(--font-title);
+    font-size: 1.6rem;
+    font-weight: 400;
+    color: var(--brand-text);
+  }
+
+  .recipe-pe small {
+    display: block;
+    font-size: 0.94rem;
+    color: var(--text-3);
+  }
+
+  .recipe-pe small.neg {
+    color: var(--negative);
+  }
+
+  /* Gráficos: o desenho encolhe na tela, então a letra cresce dentro dele */
+  .chart {
+    overflow: visible;
+  }
+
+  .chart .axis {
+    font-size: 20px;
+  }
+
+  .chart .axis.alternado {
+    display: none;
+  }
+
+  /* Rankings: nome e valor em cima, barra embaixo */
+  .hbar,
+  .composition .hbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+    padding: 9px 16px;
+  }
+
+  .composition .hbar {
+    padding-inline: 0;
+  }
+
+  .hbar-label {
+    white-space: normal;
+  }
+
+  .hbar-track {
+    order: 1;
+    grid-column: 1 / -1;
   }
 
   /* Lista para usar no mercado */

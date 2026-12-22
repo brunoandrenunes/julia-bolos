@@ -211,7 +211,7 @@ export function LineChart({
         ))}
         {labels.map((label, i) =>
           n <= 14 || i % Math.ceil(n / 12) === 0 ? (
-            <text key={`${label}-${i}`} x={x(i)} y={height - 9} textAnchor="middle" className="axis">{label}</text>
+            <text key={`${label}-${i}`} x={x(i)} y={height - 9} textAnchor="middle" className={n > 12 && Math.floor(i / (n <= 14 ? 1 : Math.ceil(n / 12))) % 2 ? "axis alternado" : "axis"}>{label}</text>
           ) : null,
         )}
         {tip ? <line x1={x(tip.index)} x2={x(tip.index)} y1={PAD.top} y2={height - PAD.bottom} className="zero-line" /> : null}

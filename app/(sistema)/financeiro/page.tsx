@@ -99,7 +99,7 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
         </Alert>
       ) : null}
 
-      <div className="stats">
+      <div className={tab === "lancamentos" ? "stats" : "stats fim"}>
         <Stat label="Receita" value={currency(s.revenue)} />
         <Stat label="Insumos" value={currency(s.inputs)} note="Uso imediato" />
         <Stat label="Despesas" value={currency(s.expenses)} />
@@ -198,7 +198,7 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
             </form>
             {transactions.length ? (
               <div className="table-wrap">
-                <table>
+                <table className="cartoes">
                   <thead>
                     <tr>
                       <th>Data</th>
@@ -214,13 +214,13 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
                       <tr key={row.id}>
                         <td>{formatDate(row.movement_date)}</td>
                         <td><Badge tone={TYPE_TONE[row.movement_type_name]}>{row.movement_type_name}</Badge></td>
-                        <td>
+                        <td className="nome">
                           <strong>{row.description}</strong>
                           {row.supplier_name ? <span className="sub">Compra · {row.supplier_name}</span> : row.notes ? <span className="sub">{row.notes}</span> : null}
                         </td>
                         <td>{row.payment_method_name}</td>
-                        <td className={`num ${row.movement_type_name === "Receita" ? "pos" : ""}`}>{currency(row.amount)}</td>
-                        <td>
+                        <td className={`num forte ${row.movement_type_name === "Receita" ? "pos" : ""}`}>{currency(row.amount)}</td>
+                        <td className={locked && !row.purchase_id ? "vazio" : "acoes"}>
                           <div className="row-actions">
                             {row.purchase_id ? (
                               <Link className="btn btn-sm btn-ghost" href={tabHref("/compras", selected, "registrar", { editCompra: row.purchase_id })}>Ver compra</Link>
@@ -240,9 +240,9 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
                     ))}
                     {hasFilters ? (
                       <tr className="total">
-                        <td colSpan={4}>Total filtrado</td>
-                        <td className="num">{currency(filteredTotal)}</td>
-                        <td />
+                        <td className="nome" colSpan={4}>Total filtrado</td>
+                        <td className="num forte">{currency(filteredTotal)}</td>
+                        <td className="vazio" />
                       </tr>
                     ) : null}
                   </tbody>
@@ -300,7 +300,7 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
           {statement.resolved.length ? (
             <Card title="Já resolvidas" description="Desfazer devolve a linha para a lista acima. Se o lançamento foi criado pela importação, ele é excluído." flush>
               <div className="table-wrap">
-                <table>
+                <table className="cartoes">
                   <thead>
                     <tr>
                       <th>Data</th>
@@ -315,13 +315,13 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
                     {statement.resolved.map((row) => (
                       <tr key={row.id}>
                         <td>{formatDate(row.date)}</td>
-                        <td>{row.counterpart}</td>
-                        <td className={`num ${row.amount > 0 ? "pos" : "neg"}`}>{currency(row.amount)}</td>
+                        <td className="nome">{row.counterpart}</td>
+                        <td className={`num forte ${row.amount > 0 ? "pos" : "neg"}`}>{currency(row.amount)}</td>
                         <td>
                           <Badge tone={row.status === "lançado" ? "success" : row.status === "vinculado" ? "info" : undefined}>{row.status}</Badge>
                         </td>
                         <td>{row.target}</td>
-                        <td className="num">
+                        <td className="num acoes">
                           <form action={reopenStatementLineAction}>
                             <input type="hidden" name="id" value={row.id} />
                             <PeriodHidden year={selected.year} month={selected.month} aba="extrato" />
@@ -392,7 +392,7 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
             <Card title="Transferências do mês" description="Não mudam o resultado, só onde o dinheiro está." flush>
               {transfers.length ? (
                 <div className="table-wrap">
-                  <table>
+                  <table className="cartoes">
                     <thead>
                       <tr>
                         <th>Data</th>
@@ -406,10 +406,10 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
                       {transfers.map((row) => (
                         <tr key={row.id}>
                           <td>{formatDate(row.movement_date)}</td>
-                          <td><strong>{row.description}</strong>{row.notes ? <span className="sub">{row.notes}</span> : null}</td>
+                          <td className="nome"><strong>{row.description}</strong>{row.notes ? <span className="sub">{row.notes}</span> : null}</td>
                           <td>{row.from_payment_method_name} → {row.to_payment_method_name}</td>
-                          <td className="num">{currency(row.amount)}</td>
-                          <td>
+                          <td className="num forte">{currency(row.amount)}</td>
+                          <td className={locked ? "vazio" : "acoes"}>
                             {locked ? null : (
                               <div className="row-actions">
                                 <Link className="btn btn-sm btn-ghost" href={tabHref("/financeiro", selected, "transferencias", { editTransferencia: row.id })}>Editar</Link>

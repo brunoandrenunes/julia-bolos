@@ -233,25 +233,25 @@ export function RecipeEditor({
                 <label htmlFor="p-name">Nome do produto</label>
                 <input id="p-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Bem-casado" required />
               </div>
-              <div className="field">
+              <div className="field meio">
                 <label htmlFor="p-cat">Linha (opcional)</label>
                 <input id="p-cat" list="p-cats" value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Ex.: Doces, Bolos" />
                 <datalist id="p-cats">
                   {categories.map((value) => <option key={value} value={value} />)}
                 </datalist>
               </div>
-              <div className="field">
+              <div className="field meio">
                 <label htmlFor="p-yield">Uma receita rende</label>
                 <div className="input-pair">
                   <input id="p-yield" type="number" min="0.01" step="any" inputMode="decimal" value={yieldQty} onChange={(event) => setYieldQty(event.target.value)} placeholder="25" required />
                   <input aria-label="Unidade do rendimento" value={yieldUnit} onChange={(event) => setYieldUnit(event.target.value)} />
                 </div>
               </div>
-              <div className="field">
+              <div className="field meio">
                 <label htmlFor="p-price">Preço de venda por unidade</label>
                 <input id="p-price" type="number" min="0" step="any" inputMode="decimal" value={salePrice} onChange={(event) => setSalePrice(event.target.value)} placeholder="R$ (opcional)" />
               </div>
-              <div className="field">
+              <div className="field meio">
                 <label htmlFor="p-margin">Margem desejada (%)</label>
                 <input id="p-margin" type="number" min="0" max="99" step="any" inputMode="decimal" value={targetMargin} onChange={(event) => setTargetMargin(event.target.value)} placeholder="Ex.: 60" />
               </div>
@@ -537,12 +537,20 @@ export function RecipeEditor({
               </p>
             ) : null}
 
-            <button className="btn btn-primary" type="submit" style={{ width: "100%", marginTop: 14 }}>
+            <button className="btn btn-primary so-computador" type="submit" style={{ width: "100%", marginTop: 14 }}>
               {product ? "Salvar ficha" : "Cadastrar produto"}
             </button>
           </div>
         </section>
       </aside>
+
+      <div className="recipe-pe pe-fixo so-celular">
+        <span>
+          <strong>{yieldNumber > 0 ? money(cost.perUnit) : "—"}</strong> por {yieldUnit.replace(/s$/, "") || "unidade"}
+          {cost.margin !== null ? <small className={marginTone}>margem {pct(cost.margin)}</small> : null}
+        </span>
+        <button className="btn btn-primary" type="submit">{product ? "Salvar ficha" : "Cadastrar"}</button>
+      </div>
     </form>
   );
 }

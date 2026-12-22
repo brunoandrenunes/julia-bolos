@@ -105,7 +105,7 @@ export default async function CustosPage({ searchParams }: PageProps) {
       <Card title="Produtos" description="Clique no produto para abrir a ficha técnica." flush>
         {active.length ? (
           <div className="table-wrap">
-            <table>
+            <table className="cartoes">
               <thead>
                 <tr>
                   <th>Produto</th>
@@ -123,7 +123,7 @@ export default async function CustosPage({ searchParams }: PageProps) {
                   const low = cost.margin !== null && product.targetMargin !== null && cost.margin < product.targetMargin;
                   return (
                     <tr key={product.id}>
-                      <td>
+                      <td className="nome">
                         <Link href={`/custos?produto=${product.id}`}><strong>{product.name}</strong></Link>
                         <span className="sub">
                           {product.category ? `${product.category} · ` : ""}
@@ -131,8 +131,8 @@ export default async function CustosPage({ searchParams }: PageProps) {
                           {cost.warnings ? ` · ${cost.warnings} aviso(s)` : ""}
                         </span>
                       </td>
-                      <td className="num">{new Intl.NumberFormat("pt-BR").format(product.yieldQty)} {product.yieldUnit}</td>
-                      <td className="num">
+                      <td className="num" data-r="Rende">{new Intl.NumberFormat("pt-BR").format(product.yieldQty)} {product.yieldUnit}</td>
+                      <td className={stageSummary(product.stages).totalMinutes ? "num" : "num vazio"} data-r="Tempo">
                         {(() => {
                           const timing = stageSummary(product.stages);
                           if (!timing.totalMinutes) return "—";
@@ -144,14 +144,14 @@ export default async function CustosPage({ searchParams }: PageProps) {
                           );
                         })()}
                       </td>
-                      <td className="num">{currency(cost.total)}</td>
-                      <td className="num"><strong>{currency(cost.perUnit)}</strong></td>
-                      <td className="num">{product.salePrice !== null ? currency(product.salePrice) : "—"}</td>
-                      <td className="num">
+                      <td className="num" data-r="Custo da receita">{currency(cost.total)}</td>
+                      <td className="num forte" data-r="Custo"><strong>{currency(cost.perUnit)}</strong></td>
+                      <td className={product.salePrice !== null ? "num" : "num vazio"} data-r="Venda">{product.salePrice !== null ? currency(product.salePrice) : "—"}</td>
+                      <td className={cost.margin !== null || product.targetMargin !== null ? "num" : "num vazio"} data-r="Margem">
                         {cost.margin === null ? "—" : low ? <Badge tone="danger">{percent(cost.margin)}</Badge> : percent(cost.margin)}
                         {product.targetMargin !== null ? <span className="sub">alvo {percent(product.targetMargin)}</span> : null}
                       </td>
-                      <td className="num">{cost.suggestedPrice !== null ? currency(cost.suggestedPrice) : "—"}</td>
+                      <td className={cost.suggestedPrice !== null ? "num" : "num vazio"} data-r="Sugerido">{cost.suggestedPrice !== null ? currency(cost.suggestedPrice) : "—"}</td>
                     </tr>
                   );
                 })}

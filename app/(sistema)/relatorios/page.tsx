@@ -90,7 +90,7 @@ async function DreTab({ params, scope }: { params: SearchParams; scope: "month" 
       </div>
       <Card title={`Mês a mês — ${selected.year}`} description="Contagens de estoque concentradas num mês distorcem o CMV daquele mês; o total do ano fica correto." flush>
         <div className="table-wrap">
-          <table>
+          <table className="cartoes">
             <thead>
               <tr>
                 <th>Mês</th>
@@ -107,30 +107,30 @@ async function DreTab({ params, scope }: { params: SearchParams; scope: "month" 
             <tbody>
               {report.monthlyRows.map((row) => (
                 <tr key={row.period.id}>
-                  <td>
+                  <td className="nome">
                     {row.period.label.split(" ")[0]} {row.summary.source === "snapshot" ? <Badge>resumo</Badge> : null}
                     {row.period.isClosed ? null : <Badge tone="success">aberto</Badge>}
                   </td>
-                  <td className="num">{currency(row.summary.revenue)}</td>
-                  <td className="num">{currency(row.summary.cmv)}</td>
-                  <td className="num">{currency(row.summary.inputs)}</td>
-                  <td className="num">{currency(row.summary.expenses)}</td>
-                  <td className={`num ${row.summary.netProfit >= 0 ? "pos" : "neg"}`}>{currency(row.summary.netProfit)}</td>
-                  <td className="num muted">{row.summary.revenue > 0 ? pct(row.summary.netProfit / row.summary.revenue) : "—"}</td>
-                  <td className="num">{currency(row.summary.withdrawals)}</td>
-                  <td className={`num ${row.summary.result >= 0 ? "pos" : "neg"}`}>{currency(row.summary.result)}</td>
+                  <td className="num" data-r="Receita">{currency(row.summary.revenue)}</td>
+                  <td className="num" data-r="CMV">{currency(row.summary.cmv)}</td>
+                  <td className="num" data-r="Insumos">{currency(row.summary.inputs)}</td>
+                  <td className="num" data-r="Despesas">{currency(row.summary.expenses)}</td>
+                  <td className={`num ${row.summary.netProfit >= 0 ? "pos" : "neg"}`} data-r="Lucro">{currency(row.summary.netProfit)}</td>
+                  <td className={row.summary.revenue > 0 ? "num muted" : "num muted vazio"} data-r="Margem">{row.summary.revenue > 0 ? pct(row.summary.netProfit / row.summary.revenue) : "—"}</td>
+                  <td className="num" data-r="Retiradas">{currency(row.summary.withdrawals)}</td>
+                  <td className={`num forte ${row.summary.result >= 0 ? "pos" : "neg"}`} data-r="Resultado">{currency(row.summary.result)}</td>
                 </tr>
               ))}
               <tr className="total">
-                <td>Total</td>
-                <td className="num">{currency(totals.revenue)}</td>
-                <td className="num">{currency(totals.cmv)}</td>
-                <td className="num">{currency(totals.inputs)}</td>
-                <td className="num">{currency(totals.expenses)}</td>
-                <td className="num">{currency(totals.netProfit)}</td>
-                <td className="num">{totals.revenue > 0 ? pct(totals.netProfit / totals.revenue) : "—"}</td>
-                <td className="num">{currency(totals.withdrawals)}</td>
-                <td className="num">{currency(totals.result)}</td>
+                <td className="nome">Total</td>
+                <td className="num" data-r="Receita">{currency(totals.revenue)}</td>
+                <td className="num" data-r="CMV">{currency(totals.cmv)}</td>
+                <td className="num" data-r="Insumos">{currency(totals.inputs)}</td>
+                <td className="num" data-r="Despesas">{currency(totals.expenses)}</td>
+                <td className="num" data-r="Lucro">{currency(totals.netProfit)}</td>
+                <td className="num" data-r="Margem">{totals.revenue > 0 ? pct(totals.netProfit / totals.revenue) : "—"}</td>
+                <td className="num" data-r="Retiradas">{currency(totals.withdrawals)}</td>
+                <td className="num forte" data-r="Resultado">{currency(totals.result)}</td>
               </tr>
             </tbody>
           </table>
@@ -322,7 +322,7 @@ async function AnalyticsTab({
                 zeroBased={false}
               />
               <div className="table-wrap" style={{ marginTop: 12 }}>
-                <table>
+                <table className="cartoes">
                   <thead>
                     <tr>
                       <th>Data</th>
@@ -335,9 +335,9 @@ async function AnalyticsTab({
                     {[...history].reverse().slice(0, 8).map((row, index) => (
                       <tr key={`${row.date}-${index}`}>
                         <td>{formatDate(row.date)}</td>
-                        <td>{row.supplier || <span className="muted">—</span>}</td>
-                        <td className="num">{quantity(row.quantity)}</td>
-                        <td className="num">
+                        <td className="nome">{row.supplier || <span className="muted">sem fornecedor</span>}</td>
+                        <td className="num" data-r="Quantidade">{quantity(row.quantity)}</td>
+                        <td className="num forte">
                           {currency(row.unitPrice)} {row.unitPrice === minPrice ? <Badge tone="success">menor</Badge> : null}
                         </td>
                       </tr>
