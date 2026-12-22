@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { applyReplenishmentAction } from "@/app/actions";
 import { CopyButton } from "@/components/client-ui";
 import { Alert, Badge, Card, Empty, Flash, PageHead, PeriodHidden, Stat, Tabs } from "@/components/ui";
-import { getReplenishment, type ReplenishmentRow } from "@/lib/analise";
+import { REPOSICAO_PADRAO, getReplenishment, shoppingList, type ReplenishmentRow } from "@/lib/analise";
 import { getPeriodContext, getPurchaseMovementTypes } from "@/lib/data";
 import { getImmediateTracking } from "@/lib/uso-imediato";
 import type { SearchParams } from "@/lib/types";
@@ -15,7 +15,7 @@ type PageProps = { searchParams?: Promise<SearchParams> };
 
 const CYCLES = [7, 14, 21, 30];
 const SAFETY = { "90": 1.28, "95": 1.65, "80": 0.84 } as const;
-const LEAD_DAYS = 7;
+const LEAD_DAYS = REPOSICAO_PADRAO.leadDays;
 
 const CONFIDENCE_TONE: Record<ReplenishmentRow["confidence"], "success" | "warning" | undefined> = {
   alta: "success",
@@ -32,7 +32,7 @@ function days(value: number | null) {
 
 export default async function ReposicaoPage({ searchParams }: PageProps) {
   const params = (await searchParams) || {};
-  const cycle = CYCLES.includes(Number(paramText(params, "ciclo"))) ? Number(paramText(params, "ciclo")) : 14;
+  const cycle = CYCLES.includes(Number(paramText(params, "ciclo"))) ? Number(paramText(params, "ciclo")) : REPOSICAO_PADRAO.cycleDays;
   const safetyKey = (paramText(params, "seguranca") in SAFETY ? paramText(params, "seguranca") : "90") as keyof typeof SAFETY;
   const requested = paramText(params, "aba");
   const tab = ["lista", "parametros", "excesso", "imediato", "metodo"].includes(requested) ? requested : "lista";
@@ -43,13 +43,12 @@ export default async function ReposicaoPage({ searchParams }: PageProps) {
     tab === "imediato" ? getPurchaseMovementTypes() : [],
   ]);
 
-  const toBuy = data.rows.filter((row) => row.status === "comprar").sort((a, b) => (a.coverageDays ?? 0) - (b.coverageDays ?? 0));
+  const { toBuy, cost: listCost } = shoppingList(data.rows);
   const excess = data.rows
     .filter((row) => row.status === "excesso")
     .map((row) => ({ ...row, extra: row.currentQty - (row.savedTarget ?? row.suggestedTarget) }))
     .sort((a, b) => b.extra * b.unitPrice - a.extra * a.unitPrice);
   const withUse = data.rows.filter((row) => row.dailyUse > 0).sort((a, b) => b.monthlyUse * b.unitPrice - a.monthlyUse * a.unitPrice);
-  const listCost = toBuy.reduce((sum, row) => sum + row.buyQty * (row.bestPrice || row.unitPrice), 0);
   const excessValue = excess.reduce((sum, row) => sum + row.extra * row.unitPrice, 0);
   const configured = data.rows.filter((row) => row.savedTarget != null).length;
   const extra = { ciclo: cycle, seguranca: safetyKey };

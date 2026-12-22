@@ -1,9 +1,10 @@
 import "@/app/globals.css";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Forum, Jost } from "next/font/google";
 import { themeBootScript } from "@/lib/tema";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const jost = Jost({ subsets: ["latin"], variable: "--font-jost", display: "swap" });
+const forum = Forum({ subsets: ["latin"], weight: "400", variable: "--font-forum", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Julia Ronsoni Bolos",
@@ -12,10 +13,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f4f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#141210" },
-  ],
+  themeColor: "#552c10",
+  viewportFit: "cover", // a barra de baixo respeita o traço do iPhone (safe-area no CSS)
 };
 
 export default function RootLayout({
@@ -24,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${jost.variable} ${forum.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>

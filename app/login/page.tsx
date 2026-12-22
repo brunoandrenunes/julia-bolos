@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createSupabaseBrowser } from "@/lib/supabase-browser";
+import selo from "@/components/marca/selo.webp";
 import { marcarLogin } from "@/lib/sessao-navegador";
 
 type Etapa = "carregando" | "senha" | "codigo" | "cadastro" | "negado";
@@ -110,14 +111,9 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
-      <div className="card login-card">
-        <div className="brand">
-          <div className="brand-mark">JR</div>
-          <div>
-            <strong>Julia Ronsoni Bolos</strong>
-            <span>Acesso restrito</span>
-          </div>
-        </div>
+      <div className="login-card">
+        <img src={selo.src} width={230} height={228} alt="Julia Ronsoni Bolos" />
+        <h1>Entrar</h1>
 
         {etapa === "carregando" ? <p className="muted">Carregando…</p> : null}
 

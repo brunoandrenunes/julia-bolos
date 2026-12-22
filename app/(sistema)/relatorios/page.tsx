@@ -78,7 +78,7 @@ async function DreTab({ params, scope }: { params: SearchParams; scope: "month" 
           note={s.revenue > 0 ? `Margem de ${pct(s.netProfit / s.revenue)}` : undefined}
         />
         <Stat label="Retiradas" value={currency(s.withdrawals)} />
-        <Stat highlight label="Resultado" value={currency(s.result)} note={isYear ? "Soma dos meses" : "Lucro menos retiradas"} />
+        <Stat highlight label="Resultado" value={currency(s.result)} tone={s.result < 0 ? "neg" : undefined} note={isYear ? "Soma dos meses" : "Lucro menos retiradas"} />
       </div>
       <div className="grid-2">
         <Card title={isYear ? `DRE acumulada de ${selected.year}` : `DRE de ${selected.label.toLowerCase()}`} description={report.summarySource === "snapshot" ? "Histórico resumido vindo da planilha" : "Calculada a partir dos lançamentos"} flush>

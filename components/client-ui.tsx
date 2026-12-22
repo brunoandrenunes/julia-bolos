@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
+import { Menu } from "@/components/menu";
+import { Icon } from "@/components/ui";
 import type { PeriodOption } from "@/lib/types";
 import { normalizeText } from "@/lib/utils";
 
@@ -9,35 +12,68 @@ import { normalizeText } from "@/lib/utils";
 export function PeriodSelect({ options, selectedKey }: { options: PeriodOption[]; selectedKey: string }) {
   const router = useRouter();
   const params = useSearchParams();
+  const [loading, startTransition] = useTransition();
+  const keyOf = (option: PeriodOption) => `${option.year}-${String(option.month).padStart(2, "0")}`;
+  // Do mais novo para o mais antigo: "mês anterior" é o seguinte da lista.
+  const keys = options.map(keyOf).sort().reverse();
+  const index = keys.indexOf(selectedKey);
+  const go = (key: string) => {
+    const [year, month] = key.split("-");
+    const next = new URLSearchParams();
+    next.set("year", year);
+    next.set("month", month);
+    const aba = params.get("aba");
+    const scope = params.get("scope");
+    if (aba) next.set("aba", aba);
+    if (scope) next.set("scope", scope);
+    startTransition(() => router.push(`?${next.toString()}`));
+  };
   return (
-    <label className="period">
-      <span className="muted">Mês</span>
-      <select
-        value={selectedKey}
-        aria-label="Mês de competência"
-        onChange={(event) => {
-          const [year, month] = event.target.value.split("-");
-          const next = new URLSearchParams();
-          next.set("year", year);
-          next.set("month", month);
-          const aba = params.get("aba");
-          const scope = params.get("scope");
-          if (aba) next.set("aba", aba);
-          if (scope) next.set("scope", scope);
-          router.push(`?${next.toString()}`);
-        }}
-      >
-        {options.map((option) => {
-          const key = `${option.year}-${String(option.month).padStart(2, "0")}`;
-          return (
-            <option key={key} value={key}>
-              {option.label}
-              {option.isClosed ? " · fechado" : ""}
-            </option>
-          );
-        })}
+    <div className="period" aria-busy={loading}>
+      <button type="button" aria-label="Mês anterior" disabled={index < 0 || index >= keys.length - 1} onClick={() => go(keys[index + 1])}>
+        <Icon name="left" />
+      </button>
+      <select value={selectedKey} aria-label="Mês de competência" onChange={(event) => go(event.target.value)}>
+        {options.map((option) => (
+          <option key={keyOf(option)} value={keyOf(option)}>
+            {option.label.replace(" de ", " ")}
+            {option.isClosed ? " · fechado" : ""}
+          </option>
+        ))}
       </select>
-    </label>
+      <button type="button" aria-label="Próximo mês" disabled={index <= 0} onClick={() => go(keys[index - 1])}>
+        <Icon name="right" />
+      </button>
+    </div>
+  );
+}
+
+// Botão Lançar: abre a lista do que dá para registrar e leva direto ao formulário certo.
+export function LaunchMenu({
+  links,
+  phoneOnly,
+}: {
+  links: { label: string; hint: string; href: string }[];
+  phoneOnly?: boolean;
+}) {
+  return (
+    <Menu
+      className={phoneOnly ? "launch so-celular" : "launch"}
+      summaryClassName="btn btn-primary"
+      summary={
+        <>
+          <Icon name="plus" />
+          <span>Lançar</span>
+        </>
+      }
+    >
+      {links.map((link) => (
+        <Link key={link.label} href={link.href}>
+          <strong>{link.label}</strong>
+          <span>{link.hint}</span>
+        </Link>
+      ))}
+    </Menu>
   );
 }
 

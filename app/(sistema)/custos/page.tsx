@@ -9,8 +9,8 @@ import { Alert, Badge, Card, Empty, Flash, Icon, PageHead, Stat } from "@/compon
 import { getCostEditorData, getCostsOverview } from "@/lib/custos";
 import type { SearchParams } from "@/lib/types";
 import { hoursText, stageSummary } from "@/lib/custos-calc";
-import { currency, formatDate, percent } from "@/lib/utils";
-import { paramText } from "../_comum";
+import { currency, currentYearMonth, formatDate, percent } from "@/lib/utils";
+import { Lancar, paramText } from "../_comum";
 import { RecipeEditor } from "./recipe-editor";
 
 type PageProps = { searchParams?: Promise<SearchParams> };
@@ -30,6 +30,7 @@ export default async function CustosPage({ searchParams }: PageProps) {
           description="Ficha técnica: o custo usa o último preço pago de cada item e se atualiza a cada compra. Não baixa estoque."
         >
           <Link className="btn btn-ghost" href="/custos">← Todos os produtos</Link>
+          <Lancar target={currentYearMonth()} phoneOnly />
         </PageHead>
         {flash}
         {produto !== "novo" && !product ? (
@@ -79,6 +80,7 @@ export default async function CustosPage({ searchParams }: PageProps) {
         description="Quanto custa cada produto hoje, pelo último preço pago de cada ingrediente e material, e qual a margem."
       >
         <Link className="btn btn-primary" href="/custos?produto=novo"><Icon name="plus" size={16} /> Novo produto</Link>
+        <Lancar target={currentYearMonth()} phoneOnly />
       </PageHead>
       {flash}
 

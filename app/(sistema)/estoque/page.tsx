@@ -188,6 +188,7 @@ export default async function EstoquePage({ searchParams }: PageProps) {
 
       {tab === "contar" ? (
         <Card
+          id="lancar"
           title="Contagem física"
           description="Conte o que sobrou de cada item e digite abaixo. O sistema calcula o consumo (baixa) e o custo."
           actions={

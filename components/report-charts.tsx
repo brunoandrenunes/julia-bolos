@@ -80,7 +80,7 @@ export function ColumnChart({
   values: number[][]; // values[serie][mes]
   format?: Format;
   stacked?: boolean;
-  polarity?: boolean; // 1 série: verde se positivo, vermelho se negativo
+  polarity?: boolean; // 1 série: marrom se positivo, tijolo se negativo
   height?: number;
 }) {
   const [tip, setTip] = useState<TipState>(null);
@@ -131,12 +131,12 @@ export function ColumnChart({
                   const h = Math.max(((Math.max(v, 0)) / (max - min || 1)) * plotH, 0);
                   const top = y(stackTop + Math.max(v, 0));
                   stackTop += Math.max(v, 0);
-                  return h > 0 ? <rect key={s.name} x={cx - barW / 2} y={top + 1} width={barW} height={Math.max(h - 2, 1)} rx={2} fill={s.color} pointerEvents="none" /> : null;
+                  return h > 0 ? <rect key={s.name} x={cx - barW / 2} y={top + 1} width={barW} height={Math.max(h - 2, 1)} fill={s.color} pointerEvents="none" /> : null;
                 }
                 const x = series.length === 1 ? cx - barW / 2 : cx - (barW * series.length + 3 * (series.length - 1)) / 2 + k * (barW + 3);
                 const top = Math.min(y(v), y(0));
                 const color = polarity ? (v >= 0 ? "var(--positive)" : "var(--negative)") : s.color;
-                return <rect key={s.name} x={x} y={top} width={barW} height={Math.max(Math.abs(y(v) - y(0)), 1)} rx={3} fill={color} pointerEvents="none" />;
+                return <rect key={s.name} x={x} y={top} width={barW} height={Math.max(Math.abs(y(v) - y(0)), 1)} fill={color} pointerEvents="none" />;
               })}
               <text x={cx} y={height - 9} textAnchor="middle" className="axis">{label}</text>
             </g>

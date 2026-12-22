@@ -10,7 +10,7 @@ function compact(value: number) {
   return String(Math.round(value));
 }
 
-// Barras por mês: receita e resultado (verde quando sobra, vermelho quando falta).
+// Barras por mês: receita e resultado (marrom quando sobra, tijolo quando falta).
 export function TrendChart({ points }: { points: Point[] }) {
   const width = 640;
   const height = 240;
@@ -46,8 +46,8 @@ export function TrendChart({ points }: { points: Point[] }) {
           return (
             <g key={point.label}>
               <title>{`${point.label}: receita ${currency(point.revenue)}, resultado ${currency(point.result)}`}</title>
-              <rect x={cx - barW - 2} y={revTop} width={barW} height={Math.max(Math.abs(y(point.revenue) - y(0)), 1)} rx={3} className="bar-revenue" />
-              <rect x={cx + 2} y={resTop} width={barW} height={Math.max(Math.abs(y(point.result) - y(0)), 1)} rx={3} className={point.result >= 0 ? "bar-positive" : "bar-negative"} />
+              <rect x={cx - barW - 2} y={revTop} width={barW} height={Math.max(Math.abs(y(point.revenue) - y(0)), 1)} className="bar-revenue" />
+              <rect x={cx + 2} y={resTop} width={barW} height={Math.max(Math.abs(y(point.result) - y(0)), 1)} className={point.result >= 0 ? "bar-positive" : "bar-negative"} />
               <text x={cx} y={height - 8} textAnchor="middle" className="axis">
                 {point.label}
               </text>

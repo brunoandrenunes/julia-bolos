@@ -98,6 +98,7 @@ export default async function ComprasPage({ searchParams }: PageProps) {
 
       {tab === "registrar" ? (
         <Card
+          id="lancar"
           title={purchase ? `Editar compra ${purchase.id} — ${purchase.supplier_name}` : "Nova compra"}
           description="Informe data, fornecedor e pagamento uma vez e depois os itens da nota."
           actions={

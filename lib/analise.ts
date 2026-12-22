@@ -108,6 +108,9 @@ export type ReplenishmentOptions = {
   z: number; // nível de segurança (1,28 = 90%; 1,65 = 95%)
 };
 
+// Valores com que a tela Reposição abre (o Painel usa os mesmos).
+export const REPOSICAO_PADRAO: ReplenishmentOptions = { cycleDays: 14, leadDays: 7, z: 1.28 };
+
 export type ReplenishmentRow = {
   id: number;
   name: string;
@@ -286,6 +289,12 @@ export async function getReplenishment(params: SearchParams, options: Replenishm
 
     return { period, lastCount: lastEnd || null, intervals: windowed.length, rows };
   });
+}
+
+// O que está abaixo do mínimo, do mais urgente para o menos, e quanto deve custar.
+export function shoppingList(rows: ReplenishmentRow[]) {
+  const toBuy = rows.filter((row) => row.status === "comprar").sort((a, b) => (a.coverageDays ?? 0) - (b.coverageDays ?? 0));
+  return { toBuy, cost: toBuy.reduce((sum, row) => sum + row.buyQty * (row.bestPrice || row.unitPrice), 0) };
 }
 
 export async function applyReplenishment(rows: { itemId: number; min: number; target: number; cycle: number | null }[]) {

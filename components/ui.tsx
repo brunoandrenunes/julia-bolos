@@ -19,7 +19,10 @@ type IconName =
   | "x"
   | "list"
   | "copy"
-  | "tag";
+  | "tag"
+  | "left"
+  | "right"
+  | "menu";
 
 const ICON_PATHS: Record<IconName, string> = {
   home: "M3 10.5 12 3l9 7.5M5 9v11h5v-6h4v6h5V9",
@@ -37,6 +40,9 @@ const ICON_PATHS: Record<IconName, string> = {
   x: "M18 6 6 18M6 6l12 12",
   list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  left: "m14 6-6 6 6 6",
+  right: "m10 6 6 6-6 6",
+  menu: "M4 6h16M4 12h16M4 18h16",
   tag: "M3 12V4h8l10 10-8 8L3 12ZM7.5 8h.01",
 };
 
@@ -48,7 +54,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.9"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -85,6 +91,7 @@ export function Card({
   children,
   flush = false,
   className,
+  id,
 }: {
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -92,9 +99,10 @@ export function Card({
   children: React.ReactNode;
   flush?: boolean;
   className?: string;
+  id?: string;
 }) {
   return (
-    <section className={clsx("card", className)}>
+    <section id={id} className={clsx("card", className)}>
       {title ? (
         <div className="card-head">
           <div>
@@ -125,7 +133,7 @@ export function Stat({
   return (
     <div className={clsx("stat", highlight && "highlight")}>
       <div className="stat-label">{label}</div>
-      <div className={clsx("stat-value", !highlight && tone)}>{value}</div>
+      <div className={clsx("stat-value", tone)}>{value}</div>
       {note ? <div className="stat-note">{note}</div> : null}
     </div>
   );

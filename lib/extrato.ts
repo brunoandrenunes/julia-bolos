@@ -84,6 +84,23 @@ export type ResolvedLine = {
   target: string;
 };
 
+// Para o Painel: quantas linhas do extrato ainda esperam lançamento e até que dia ele vai.
+export async function getStatementStatus() {
+  return withDatabase(async (db) => {
+    const account = await bankAccount(db);
+    const [pending, last] = await Promise.all([
+      queryOne(
+        db,
+        `SELECT COUNT(*) AS n FROM bank_statement_lines
+         WHERE payment_method_id = ? AND ignored = 0 AND financial_transaction_id IS NULL AND purchase_id IS NULL AND transfer_id IS NULL`,
+        [account.id],
+      ),
+      queryOne(db, "SELECT MAX(period_end) AS fim FROM bank_imports WHERE payment_method_id = ?", [account.id]),
+    ]);
+    return { pending: num(pending?.n), lastDate: last?.fim ? String(last.fim).slice(0, 10) : null };
+  });
+}
+
 export async function getStatementReview() {
   return withDatabase(async (db) => {
     const account = await bankAccount(db);

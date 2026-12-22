@@ -65,8 +65,10 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
   const locked = selected.isClosed;
   const tx = edit.financialTransaction;
   // Depois de registrar, o formulário volta com o último tipo, data e conta usados.
+  // O botão Lançar manda o tipo pelo nome (?novo=Receita).
+  const chosen = movementTypes.find((type) => type.name === paramText(params, "novo"));
   const last = {
-    type: paramText(params, "ultTipo"),
+    type: chosen ? String(chosen.id) : paramText(params, "ultTipo"),
     date: /^\d{4}-\d{2}-\d{2}$/.test(paramText(params, "ultData")) ? paramText(params, "ultData") : "",
     account: paramText(params, "ultConta"),
   };
@@ -117,55 +119,57 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
       {tab === "lancamentos" ? (
         <>
           {!locked ? (
-            <Drawer title={tx ? `Editar lançamento — ${tx.description}` : "Novo lançamento"} hint="receita, insumo, despesa ou retirada" open>
-              <form action={saveFinancialTransactionAction} className="form" key={tx?.id || `novo-${paramText(params, "notice")}`}>
-                <input type="hidden" name="id" value={tx?.id || ""} />
-                <input type="hidden" name="itemId" value={tx?.item_id || ""} />
-                <PeriodHidden year={selected.year} month={selected.month} aba="lancamentos" />
-                <div className="fields">
-                  <div className="field">
-                    <label htmlFor="t-type">Tipo</label>
-                    <select id="t-type" name="movementTypeId" defaultValue={String(tx?.movement_type_id ?? (last.type || movementTypes[0]?.id || ""))}>
-                      {movementTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-                    </select>
+            <div id="lancar">
+              <Drawer title={tx ? `Editar lançamento — ${tx.description}` : "Novo lançamento"} hint="receita, insumo, despesa ou retirada" open>
+                <form action={saveFinancialTransactionAction} className="form" key={tx?.id || `novo-${paramText(params, "novo")}-${paramText(params, "notice")}`}>
+                  <input type="hidden" name="id" value={tx?.id || ""} />
+                  <input type="hidden" name="itemId" value={tx?.item_id || ""} />
+                  <PeriodHidden year={selected.year} month={selected.month} aba="lancamentos" />
+                  <div className="fields">
+                    <div className="field">
+                      <label htmlFor="t-type">Tipo</label>
+                      <select id="t-type" name="movementTypeId" defaultValue={String(tx?.movement_type_id ?? (last.type || movementTypes[0]?.id || ""))}>
+                        {movementTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="t-date">Data</label>
+                      <input id="t-date" type="date" name="date" defaultValue={tx?.movement_date || last.date || defaultDate(selected.year, selected.month)} required />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="t-pay">Conta</label>
+                      <select id="t-pay" name="paymentMethodId" defaultValue={String(tx?.payment_method_id ?? (last.account || paymentMethods.find((method) => method.name === "Pix")?.id || paymentMethods[0]?.id || ""))}>
+                        {paymentMethods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="t-amount">Valor</label>
+                      <input id="t-amount" type="number" step="0.01" min="0.01" inputMode="decimal" name="amount" defaultValue={tx?.amount ?? ""} required autoFocus={!tx && Boolean(last.type)} />
+                    </div>
+                    <div className="field" style={{ gridColumn: "span 2" }}>
+                      <label htmlFor="t-desc">Descrição</label>
+                      <StandardDescriptionField
+                        id="t-desc"
+                        name="description"
+                        defaultValue={tx?.description || ""}
+                        options={immediateItems
+                          .filter((item) => item.isActive)
+                          .map((item) => ({ id: item.id, name: item.name, group: item.typeName }))}
+                        placeholder="Ex.: Recebimentos, Entrega, Mão de obra"
+                      />
+                    </div>
+                    <div className="field wide">
+                      <label htmlFor="t-notes">Observação (opcional)</label>
+                      <input id="t-notes" name="notes" defaultValue={tx?.notes || ""} />
+                    </div>
                   </div>
-                  <div className="field">
-                    <label htmlFor="t-date">Data</label>
-                    <input id="t-date" type="date" name="date" defaultValue={tx?.movement_date || last.date || defaultDate(selected.year, selected.month)} required />
+                  <div className="form-actions">
+                    <button className="btn btn-primary" type="submit">{tx ? "Salvar lançamento" : "Registrar lançamento"}</button>
+                    {tx ? <Link className="btn btn-ghost" href={tabHref("/financeiro", selected, "lancamentos")}>Cancelar</Link> : null}
                   </div>
-                  <div className="field">
-                    <label htmlFor="t-pay">Conta</label>
-                    <select id="t-pay" name="paymentMethodId" defaultValue={String(tx?.payment_method_id ?? (last.account || paymentMethods.find((method) => method.name === "Pix")?.id || paymentMethods[0]?.id || ""))}>
-                      {paymentMethods.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="t-amount">Valor</label>
-                    <input id="t-amount" type="number" step="0.01" min="0.01" inputMode="decimal" name="amount" defaultValue={tx?.amount ?? ""} required autoFocus={!tx && Boolean(last.type)} />
-                  </div>
-                  <div className="field" style={{ gridColumn: "span 2" }}>
-                    <label htmlFor="t-desc">Descrição</label>
-                    <StandardDescriptionField
-                      id="t-desc"
-                      name="description"
-                      defaultValue={tx?.description || ""}
-                      options={immediateItems
-                        .filter((item) => item.isActive)
-                        .map((item) => ({ id: item.id, name: item.name, group: item.typeName }))}
-                      placeholder="Ex.: Recebimentos, Entrega, Mão de obra"
-                    />
-                  </div>
-                  <div className="field wide">
-                    <label htmlFor="t-notes">Observação (opcional)</label>
-                    <input id="t-notes" name="notes" defaultValue={tx?.notes || ""} />
-                  </div>
-                </div>
-                <div className="form-actions">
-                  <button className="btn btn-primary" type="submit">{tx ? "Salvar lançamento" : "Registrar lançamento"}</button>
-                  {tx ? <Link className="btn btn-ghost" href={tabHref("/financeiro", selected, "lancamentos")}>Cancelar</Link> : null}
-                </div>
-              </form>
-            </Drawer>
+                </form>
+              </Drawer>
+            </div>
           ) : null}
 
           <Card flush>
